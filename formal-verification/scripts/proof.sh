@@ -31,11 +31,36 @@ for art in "$@"; do
   else
     out=Poseidon2/Proofs/Generated seg=1000 spec=10 per=3
   fi
-  mod=$(OUT=$out ART=$art SEG=$seg SPEC=$spec PER=$per lake env lean --tstack=1000000 scripts/Emit.lean |
-    sed -n "s/^module //p")
-  if [ -z "$mod" ]; then
-    echo "no artifact named $art" >&2
+  # A failed emit can leave a stale proof that still builds, so stop on its status.
+  if ! emitted=$(OUT=$out ART=$art SEG=$seg SPEC=$spec PER=$per lake env lean --tstack=1000000 scripts/Emit.lean); then
+    printf '%s\n' "$emitted" >&2
+    echo "writing the proof of $art failed" >&2
     exit 1
   fi
+  mod=$(printf '%s\n' "$emitted" | sed -n "s/^module //p")
+  case $(printf '%s\n' "$mod" | grep -c .) in
+  0)
+    echo "no artifact named $art" >&2
+    exit 1
+    ;;
+  1) ;;
+  *)
+    echo "more than one module written for $art: $mod" >&2
+    exit 1
+    ;;
+  esac
+  case $mod in
+  Poseidon2.Proofs.*) ;;
+  *)
+    echo "unexpected module name for $art: $mod" >&2
+    exit 1
+    ;;
+  esac
+  case $mod in
+  *[!A-Za-z0-9_.]* | *..* | *.)
+    echo "unexpected module name for $art: $mod" >&2
+    exit 1
+    ;;
+  esac
   lake build "$mod"
 done

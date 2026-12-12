@@ -67,7 +67,7 @@ Source review, 2026-10-31. Findings are not a completed security or soundness au
 
 ### Lean and verification tooling
 
-- [ ] High: preserve the Lean emitter exit status in `formal-verification/scripts/proof.sh`; the pipeline currently observes `sed`'s status. Require exactly one valid module name. Test an emitter that prints a module then fails, missing/duplicate module lines, and no build after failure.
+- [x] High: preserve the Lean emitter exit status in `formal-verification/scripts/proof.sh`; the pipeline currently observes `sed`'s status. Require exactly one valid module name. Test an emitter that prints a module then fails, missing/duplicate module lines, and no build after failure.
 - [ ] Medium: fail closed on malformed differential corpus records in `scripts/Eip8024Diff.lean`. Reject invalid/odd-length hex and malformed nonblank records with line numbers; check expected coverage. Corrupt one record among valid ones and require failure.
 - [ ] Medium: add targeted CI model-conformance checks using `scripts/eip8024-diff.sh` and canonical fork-table regeneration from `scripts/forks.sh`. Test that wrong overlay behavior and changed gas tables fail independently of local proofs. Label these checks as conformance tests, not proofs.
 - [ ] Medium: make every `scripts/export.sh` compiler configuration complete and independent of ambient `FOUNDRY_*` settings. Validate compiler, optimizer, runs, EVM target and via-IR against the export label; record via-IR in `lean_export.rs`. Test conflicting environment settings and mislabeled metadata.
