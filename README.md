@@ -1,12 +1,14 @@
 # Poseidon2 for EVM
 
-Gas-optimized, formally verified implementations of the [Poseidon2 hash function](https://eprint.iacr.org/2023/323.pdf) for the EVM.
+Gas-optimized, formally verified implementation of the [Poseidon2 hash function](https://eprint.iacr.org/2023/323.pdf) for the EVM.
 
 ## Implementation Details
 
 See impl-specific documentation:
 
-- [BN254 (t = 2 to 28)](src/bn254/README.md)
+- [BN254](src/bn254/README.md)
+  - Huff, t = 2, 3, 4, 8, 12, 16, 20, 24, 28 (Amsterdam): [source](src/bn254/huff), [generator](src/bn254/README.md#huff-generator)
+  - Yul, t = 2, 3, 4, 8, 12: [source](src/bn254/yul), [generator](src/bn254/README.md#yul-generator)
 
 > Goldilocks support is planned.
 
@@ -16,32 +18,35 @@ Call gas of the current sources, each figure proven exact in Lean (see [Formal v
 
 > The Huff contracts (every width, Amsterdam and Osaka builds) are proven in Lean 4, on their runtime bytecode, to return the Poseidon2 output over BN254 for every input, with exactly the gas below. The Yul contracts carry the same proof for the compiler settings listed in [Formal verification](#formal-verification).
 
-### t = 4 hash (`IPoseidon2`)
-
-| Implementation                                | hash_1 | hash_2 | hash_3 |
-| --------------------------------------------- | ------ | ------ | ------ |
-| Huff (Amsterdam)                              | 11,835 | 11,879 | 11,919 |
-| Yul, solc 0.8.30 via-IR, 1,000,000 runs       | 13,904 | 13,904 | 13,904 |
-| Yul, solc 0.8.30 legacy, 1,000,000 runs       | 15,153 | 15,153 | 15,153 |
-| Deployed v2 Huff (pre-Amsterdam, below)       | 14,869 | 14,869 | 14,869 |
-| Deployed v2 Yul (below)                       | 19,639 | 19,639 | 19,639 |
-
-### Permutation, state width t
-
-| t   | Huff (Amsterdam) | Yul (least-gas setting)   |
-| --- | ---------------- | ------------------------- |
-| 2   | 5,877            | 7,560 (via-IR, 1M runs)   |
-| 3   | 7,586            | 9,505 (via-IR, 1M runs)   |
-| 8   | 23,039           | 28,391 (via-IR, 1M runs)  |
-| 12  | 33,474           | 43,226 (legacy, 1M runs)  |
-| 16  | 43,742           |                           |
-| 20  | 53,954           |                           |
-| 24  | 64,238           |                           |
-| 28  | 75,884           |                           |
-
-Huff is the raw permutation entry (t words in, t words out). Yul is the `permute(uint256[t])` test wrapper, so it includes the ABI decoding and encoding of t words. Each Yul library states its least-gas solc settings in its natspec; with the legacy pipeline at 1,000,000 runs t = 2, 3, 8 cost 8,851, 10,740 and 30,773.
+t = 4 is the `IPoseidon2` hash (`hash_1` / `hash_2` / `hash_3`); every other width is the permutation (t words in, t words out).
 
 The t = 4 Huff hash takes the arity from the exact calldata size and does not check the selector: 36, 68 or 100 bytes run `hash_1`, `hash_2` or `hash_3`, and any other size fails on an invalid jump, which consumes the gas of the call.
+
+### Huff (Amsterdam)
+
+| t   | hash_1 | hash_2 | hash_3 | permutation | source                         |
+| --- | ------ | ------ | ------ | ----------- | ------------------------------ |
+| 2   |        |        |        | 5,877       | [huff/t2](src/bn254/huff/t2)   |
+| 3   |        |        |        | 7,586       | [huff/t3](src/bn254/huff/t3)   |
+| 4   | 11,835 | 11,879 | 11,919 |             | [huff/t4](src/bn254/huff/t4)   |
+| 8   |        |        |        | 23,039      | [huff/t8](src/bn254/huff/t8)   |
+| 12  |        |        |        | 33,474      | [huff/t12](src/bn254/huff/t12) |
+| 16  |        |        |        | 43,742      | [huff/t16](src/bn254/huff/t16) |
+| 20  |        |        |        | 53,954      | [huff/t20](src/bn254/huff/t20) |
+| 24  |        |        |        | 64,238      | [huff/t24](src/bn254/huff/t24) |
+| 28  |        |        |        | 75,884      | [huff/t28](src/bn254/huff/t28) |
+
+### Yul
+
+| t   | hash_1 | hash_2 | hash_3 | permutation | solc 0.8.30 setting | source                                                         |
+| --- | ------ | ------ | ------ | ----------- | ------------------- | -------------------------------------------------------------- |
+| 2   |        |        |        | 7,560       | via-IR, 1M runs     | [LibPoseidon2YulT2](src/bn254/yul/t2/LibPoseidon2YulT2.sol)    |
+| 3   |        |        |        | 9,505       | via-IR, 1M runs     | [LibPoseidon2YulT3](src/bn254/yul/t3/LibPoseidon2YulT3.sol)    |
+| 4   | 13,904 | 13,904 | 13,904 |             | via-IR, 1M runs     | [LibPoseidon2Yul](src/bn254/yul/LibPoseidon2Yul.sol)           |
+| 8   |        |        |        | 28,391      | via-IR, 1M runs     | [LibPoseidon2YulT8](src/bn254/yul/t8/LibPoseidon2YulT8.sol)    |
+| 12  |        |        |        | 43,226      | legacy, 1M runs     | [LibPoseidon2YulT12](src/bn254/yul/t12/LibPoseidon2YulT12.sol) |
+
+Each Yul library states its least-gas solc settings in its natspec. With the legacy pipeline at 1,000,000 runs t = 2, 3, 4, 8 cost 8,851, 10,740, 15,153 and 30,773. The Yul t = 4 figure is `Poseidon2Yul_BN254`; the other Yul figures are the `permute(uint256[t])` test wrapper, so they include the ABI decoding and encoding of t words. The deployed v2 contracts below cost 14,869 (Huff, pre-Amsterdam) and 19,639 (Yul) per hash call.
 
 ### Compile targets
 
